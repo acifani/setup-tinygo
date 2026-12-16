@@ -2,6 +2,7 @@ import * as core from '@actions/core';
 import * as io from '@actions/io';
 import * as tool from '@actions/tool-cache';
 import path from 'node:path';
+import { findTool } from '../cache.js';
 import { printCommand } from '../utils.js';
 import { getArch, getPlatform } from './sys.js';
 
@@ -9,20 +10,18 @@ const toolName = 'tinygo';
 const arch = getArch();
 const platform = getPlatform();
 
-export async function installTinyGo(version: string): Promise<void> {
-  const installPath = await extract(version);
-  return addToPath(installPath);
+/** Installs TinyGo and returns whether it was restored from the Actions cache. */
+export async function installTinyGo(version: string): Promise<boolean> {
+  core.debug(`Checking cache for tinygo v${version} ${arch}`);
+  const cached = await findTool({ name: toolName, version, platform, arch });
+  const installPath = cached.path || (await extract(version));
+  await addToPath(installPath);
+  await cached.save();
+  return cached.restored;
 }
 
 async function extract(version: string): Promise<string> {
-  core.debug(`Checking cache for tinygo v${version} ${arch}`);
-  const cachedDirectory = tool.find(toolName, version, arch);
-  if (cachedDirectory) {
-    // tool version found in cache
-    return cachedDirectory;
-  }
-
-  core.debug(`Downloading tinygo v${version} for ${platform} ${arch}`);
+  core.info(`Downloading tinygo v${version} for ${platform} ${arch}`);
   try {
     const downloadPath = await download(version);
     const extractedPath = await extractArchive(downloadPath);

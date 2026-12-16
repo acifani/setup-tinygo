@@ -14,6 +14,12 @@ inputs:
   binaryen-version:
     description: 'The exact Binaryen version to download and use.'
     default: '129'
+  cache:
+    description: 'Whether to cache the downloaded TinyGo and Binaryen releases with the GitHub Actions cache.'
+    default: 'true'
+outputs:
+  cache-hit:
+    description: 'Whether every installed tool was restored from the GitHub Actions cache.'
 runs:
   using: 'node24'
   main: 'dist/index.js'

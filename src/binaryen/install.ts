@@ -2,6 +2,7 @@ import * as core from '@actions/core';
 import * as io from '@actions/io';
 import * as tool from '@actions/tool-cache';
 import path from 'node:path';
+import { findTool } from '../cache.js';
 import { printCommand } from '../utils.js';
 import { getArch, getPlatform } from './sys.js';
 
@@ -9,21 +10,25 @@ const toolName = 'binaryen';
 const platform = getPlatform();
 const arch = getArch(platform);
 
-export async function installBinaryen(version: string): Promise<void> {
-  const installPath = await extract(version);
-  return addToPath(installPath, version);
-}
-
-async function extract(version: string): Promise<string> {
+/** Installs Binaryen and returns whether it was restored from the Actions cache. */
+export async function installBinaryen(version: string): Promise<boolean> {
+  // Binaryen versions are plain integers, tool-cache only finds semver.
   const cacheVersion = `${version}.0.0`;
   core.debug(`Checking cache for binaryen v${version} ${arch}`);
-  const cachedDirectory = tool.find(toolName, cacheVersion, arch);
-  if (cachedDirectory) {
-    // tool version found in cache
-    return cachedDirectory;
-  }
+  const cached = await findTool({
+    name: toolName,
+    version: cacheVersion,
+    platform,
+    arch,
+  });
+  const installPath = cached.path || (await extract(version, cacheVersion));
+  await addToPath(installPath, version);
+  await cached.save();
+  return cached.restored;
+}
 
-  core.debug(`Downloading binaryen v${version} for ${platform} ${arch}`);
+async function extract(version: string, cacheVersion: string): Promise<string> {
+  core.info(`Downloading binaryen v${version} for ${platform} ${arch}`);
   try {
     const downloadPath = await download(version);
     const extractedPath = await extractArchive(downloadPath);

@@ -14,6 +14,13 @@ Supported runners: `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest`, `windows
 | `tinygo-version`   | The exact TinyGo version to download and use.   | `0.40.1` |
 | `install-binaryen` | Whether to install Binaryen.                    | `true`   |
 | `binaryen-version` | The exact Binaryen version to download and use. | `129`    |
+| `cache`            | Whether to cache the downloaded tools.          | `true`   |
+
+## Outputs
+
+| Output      | Description                                               |
+| ----------- | --------------------------------------------------------- |
+| `cache-hit` | Whether every installed tool was restored from the cache. |
 
 ## Usage
 
@@ -74,6 +81,21 @@ steps:
     with:
       tinygo-version: '0.40.1'
       binaryen-version: '129'
+```
+
+### Caching
+
+TinyGo and Binaryen are stored in the GitHub Actions cache after the first
+download and restored on later runs, keyed on the tool, version, OS and
+architecture. To always download them, disable the cache:
+
+```yaml
+steps:
+  - uses: actions/checkout@v5
+  - uses: acifani/setup-tinygo@v3
+    with:
+      tinygo-version: '0.40.1'
+      cache: 'false'
 ```
 
 ### Without Binaryen
